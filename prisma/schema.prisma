@@ -1,0 +1,72 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model User {
+  id        String   @id @default(uuid())
+  name      String?
+  email     String   @unique
+  password  String?  // New field
+  phone     String?
+  role      String   @default("customer") // Modified field to handle ADMIN
+  orders    Order[]
+  createdAt DateTime @default(now())
+}
+
+model Product {
+  id          String   @id @default(uuid())
+  name        String
+  description String?
+  price       Float
+  stock       Int      @default(0)
+  category    String?
+  images      String   // Stored as JSON string in SQLite
+  warranties  Warranty[]
+  createdAt   DateTime @default(now())
+}
+
+model Order {
+  id              String   @id @default(uuid())
+  userId          String?
+  user            User?    @relation(fields: [userId], references: [id])
+  totalAmount     Float
+  status          String   @default("pending")
+  paymentMethod   String   @default("cod")
+  paymentStatus   String   @default("pending")
+  shippingAddress String   // Stored as JSON string
+  customerPhone   String
+  items           String?  // Stored as JSON string (CartItem[])
+  trackingUpdates OrderTracking[]
+  warranties      Warranty[]
+  createdAt       DateTime @default(now())
+}
+
+model OrderTracking {
+  id          String   @id @default(uuid())
+  orderId     String
+  order       Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  status      String
+  description String?
+  createdAt   DateTime @default(now())
+}
+
+model Warranty {
+  id           String   @id @default(uuid())
+  orderId      String
+  order        Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId    String
+  product      Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  serialNumber String   @unique
+  startDate    DateTime
+  endDate      DateTime
+  status       String   @default("active")
+  createdAt    DateTime @default(now())
+}
